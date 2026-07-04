@@ -1,0 +1,285 @@
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local UserInputService = game:GetService("UserInputService")
+
+local LocalPlayer = Players.LocalPlayer
+local PlayerGui = LocalPlayer:WaitForChild("PlayerGui")
+
+------------------------------------------------------------------------
+-- DUPLICATE PROTECTION CHECK
+------------------------------------------------------------------------
+if PlayerGui:FindFirstChild("RetrixFlingerClassic") then
+	script:Destroy()
+	return
+end
+
+------------------------------------------------------------------------
+-- 1. RETRO 2006 ROBLOX THEMED GUI CREATION
+------------------------------------------------------------------------
+
+local ScreenGui = Instance.new("ScreenGui")
+ScreenGui.Name = "RetrixFlingerClassic"
+ScreenGui.ResetOnSpawn = false 
+ScreenGui.Parent = PlayerGui
+
+local MainFrame = Instance.new("Frame")
+MainFrame.Name = "MainFrame"
+MainFrame.Size = UDim2.new(0, 280, 0, 180)
+MainFrame.Position = UDim2.new(0.05, 0, 0.3, 0)
+MainFrame.BackgroundColor3 = Color3.fromRGB(220, 220, 220)
+MainFrame.BorderColor3 = Color3.fromRGB(100, 100, 100)
+MainFrame.BorderSizePixel = 2
+MainFrame.Active = true
+MainFrame.Draggable = true 
+MainFrame.Parent = ScreenGui
+
+local HeaderBar = Instance.new("Frame")
+HeaderBar.Size = UDim2.new(1, 0, 0, 25)
+HeaderBar.BackgroundColor3 = Color3.fromRGB(160, 40, 40)
+HeaderBar.BorderColor3 = Color3.fromRGB(100, 100, 100)
+HeaderBar.BorderSizePixel = 1
+HeaderBar.Parent = MainFrame
+
+local TitleLabel = Instance.new("TextLabel")
+TitleLabel.Size = UDim2.new(1, -10, 1, 0)
+TitleLabel.Position = UDim2.new(0, 10, 0, 0)
+TitleLabel.Text = "Retrix Flinger v3.3"
+TitleLabel.TextColor3 = Color3.fromRGB(255, 255, 255)
+TitleLabel.TextXAlignment = Enum.TextXAlignment.Left
+TitleLabel.BackgroundTransparency = 1
+TitleLabel.Font = Enum.Font.ArialBold
+TitleLabel.TextSize = 14
+TitleLabel.Parent = HeaderBar
+
+local DropdownToggle = Instance.new("TextButton")
+DropdownToggle.Name = "DropdownToggle"
+DropdownToggle.Size = UDim2.new(0.9, 0, 0, 30)
+DropdownToggle.Position = UDim2.new(0.05, 0, 0.22, 0)
+DropdownToggle.BackgroundColor3 = Color3.fromRGB(240, 240, 240)
+DropdownToggle.BorderColor3 = Color3.fromRGB(0, 0, 0)
+DropdownToggle.BorderSizePixel = 1
+DropdownToggle.Text = "Choose Player..."
+DropdownToggle.Font = Enum.Font.Arial
+DropdownToggle.TextSize = 14
+DropdownToggle.TextColor3 = Color3.fromRGB(0, 0, 0)
+DropdownToggle.Parent = MainFrame
+
+local DropdownList = Instance.new("ScrollingFrame")
+DropdownList.Name = "DropdownList"
+DropdownList.Size = UDim2.new(0.9, 0, 0, 90)
+DropdownList.Position = UDim2.new(0.05, 0, 0.38, 0)
+DropdownList.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+DropdownList.BorderColor3 = Color3.fromRGB(0, 0, 0)
+DropdownList.BorderSizePixel = 1
+DropdownList.Visible = false
+DropdownList.ZIndex = 5
+DropdownList.CanvasSize = UDim2.new(0, 0, 0, 0)
+DropdownList.Parent = MainFrame
+
+local UIListLayout = Instance.new("UIListLayout")
+UIListLayout.Parent = DropdownList
+UIListLayout.SortOrder = Enum.SortOrder.LayoutOrder
+
+local ToggleBtn = Instance.new("TextButton")
+ToggleBtn.Name = "ToggleBtn"
+ToggleBtn.Size = UDim2.new(0.9, 0, 0, 35)
+ToggleBtn.Position = UDim2.new(0.05, 0, 0.48, 0)
+ToggleBtn.BackgroundColor3 = Color3.fromRGB(70, 120, 180)
+ToggleBtn.BorderColor3 = Color3.fromRGB(0, 0, 0)
+ToggleBtn.BorderSizePixel = 1
+ToggleBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+ToggleBtn.Text = "Turn ON"
+ToggleBtn.Font = Enum.Font.ArialBold
+ToggleBtn.TextSize = 14
+ToggleBtn.Parent = MainFrame
+
+local KeybindLabel = Instance.new("TextLabel")
+KeybindLabel.Size = UDim2.new(0.5, 0, 0, 25)
+KeybindLabel.Position = UDim2.new(0.05, 0, 0.76, 0)
+KeybindLabel.Text = "Toggle Window Key:"
+KeybindLabel.TextColor3 = Color3.fromRGB(50, 50, 50)
+KeybindLabel.BackgroundTransparency = 1
+KeybindLabel.Font = Enum.Font.Arial
+KeybindLabel.TextSize = 13
+KeybindLabel.TextXAlignment = Enum.TextXAlignment.Left
+KeybindLabel.Parent = MainFrame
+
+local KeybindBox = Instance.new("TextBox")
+KeybindBox.Name = "KeybindBox"
+KeybindBox.Size = UDim2.new(0.35, 0, 0, 25)
+KeybindBox.Position = UDim2.new(0.6, 0, 0.76, 0)
+KeybindBox.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+KeybindBox.BorderColor3 = Color3.fromRGB(0, 0, 0)
+KeybindBox.TextColor3 = Color3.fromRGB(0, 0, 0)
+KeybindBox.Text = "RightControl"
+KeybindBox.Font = Enum.Font.Arial
+KeybindBox.TextSize = 12
+KeybindBox.ClearTextOnFocus = false
+KeybindBox.Parent = MainFrame
+
+------------------------------------------------------------------------
+-- 2. OPERATIONAL LOGIC WITH SAFETY DYNAMIC PLATFORM
+------------------------------------------------------------------------
+
+local tracking = false
+local targetPlayer = nil
+local PREDICTION_STUDS = 7 
+local currentKeybind = Enum.KeyCode.RightControl
+
+-- Safety Platform Variables
+local SafetyPlate = nil
+
+local function clearSafetyPlate()
+	if SafetyPlate then
+		SafetyPlate:Destroy()
+		SafetyPlate = nil
+	end
+end
+
+local function createSafetyPlate(position)
+	if not SafetyPlate then
+		SafetyPlate = Instance.new("Part")
+		SafetyPlate.Name = "RetrixSafetyAnchor"
+		SafetyPlate.Size = Vector3.new(6, 1, 6)
+		SafetyPlate.Material = Enum.Material.Plastic
+		SafetyPlate.Color = Color3.fromRGB(80, 80, 80)
+		SafetyPlate.Anchored = true
+		SafetyPlate.CanCollide = true
+		SafetyPlate.Parent = workspace
+	end
+	-- Anchor the plate slightly under the target position to stand on safely
+	SafetyPlate.Position = position - Vector3.new(0, 3, 0)
+end
+
+local function turnOffTracking()
+	tracking = false
+	ToggleBtn.Text = "Turn ON"
+	ToggleBtn.BackgroundColor3 = Color3.fromRGB(70, 120, 180)
+	clearSafetyPlate()
+end
+
+-- Dynamic Keybind Assigner
+KeybindBox.Focused:Connect(function()
+	KeybindBox.Text = "[Press Key]"
+	local connection
+	connection = UserInputService.InputBegan:Connect(function(input)
+		if input.UserInputType == Enum.UserInputType.Keyboard then
+			currentKeybind = input.KeyCode
+			KeybindBox.Text = input.KeyCode.Name
+			KeybindBox:ReleaseFocus()
+			connection:Disconnect()
+		end
+	end)
+end)
+
+-- Hide UI Bind Action
+UserInputService.InputBegan:Connect(function(input, gameProcessed)
+	if gameProcessed then return end 
+	if input.KeyCode == currentKeybind then
+		MainFrame.Visible = not MainFrame.Visible
+	end
+end)
+
+-- Refresh/Populate Dropdown List
+local function updateDropdown()
+	for _, child in ipairs(DropdownList:GetChildren()) do
+		if child:IsA("TextButton") then child:Destroy() end
+	end
+	
+	local currentPlayers = Players:GetPlayers()
+	local buttonHeight = 25
+	DropdownList.CanvasSize = UDim2.new(0, 0, 0, #currentPlayers * buttonHeight)
+	
+	for _, p in ipairs(currentPlayers) do
+		if p ~= LocalPlayer then
+			local PlayerBtn = Instance.new("TextButton")
+			PlayerBtn.Size = UDim2.new(1, 0, 0, buttonHeight)
+			PlayerBtn.Text = p.DisplayName .. " (@" .. p.Name .. ")"
+			PlayerBtn.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+			PlayerBtn.TextColor3 = Color3.fromRGB(0, 0, 0)
+			PlayerBtn.BorderColor3 = Color3.fromRGB(200, 200, 200)
+			PlayerBtn.Font = Enum.Font.Arial
+			PlayerBtn.TextSize = 12
+			PlayerBtn.ZIndex = 6
+			PlayerBtn.Parent = DropdownList
+			
+			PlayerBtn.MouseButton1Click:Connect(function()
+				targetPlayer = p
+				DropdownToggle.Text = p.DisplayName .. " (@" .. p.Name .. ")"
+				DropdownList.Visible = false
+			end)
+		end
+	end
+end
+
+-- Open/Close Dropdown Menu
+DropdownToggle.MouseButton1Click:Connect(function()
+	DropdownList.Visible = not DropdownList.Visible
+	if DropdownList.Visible then
+		updateDropdown()
+	end
+end)
+
+-- Toggle Button Listener
+ToggleBtn.MouseButton1Click:Connect(function()
+	if tracking then
+		turnOffTracking()
+	else
+		if targetPlayer then
+			tracking = true
+			ToggleBtn.Text = "Turn OFF"
+			ToggleBtn.BackgroundColor3 = Color3.fromRGB(180, 70, 70)
+		else
+			DropdownToggle.Text = "Please select a player!"
+		end
+	end
+end)
+
+Players.PlayerRemoving:Connect(function(player)
+	if targetPlayer == player then
+		targetPlayer = nil
+		DropdownToggle.Text = "Choose Player..."
+		turnOffTracking()
+	end
+end)
+
+-- Frame Update Loop
+RunService.RenderStepped:Connect(function()
+	if not tracking or not targetPlayer then 
+		clearSafetyPlate()
+		return 
+	end
+	
+	local myChar = LocalPlayer.Character
+	local targetChar = targetPlayer.Character
+	
+	if myChar and targetChar and myChar:IsDescendantOf(workspace) and targetChar:IsDescendantOf(workspace) then
+		local myHumanoid = myChar:FindFirstChildOfClass("Humanoid")
+		local targetHumanoid = targetChar:FindFirstChildOfClass("Humanoid")
+		local targetHRP = targetChar:FindFirstChild("HumanoidRootPart")
+		local myHRP = myChar:FindFirstChild("HumanoidRootPart")
+		
+		-- FIXED DEATH HANDLING: If you die, it temporarily pauses tracking without breaking the "ON/OFF" click logic
+		if (myHumanoid and myHumanoid.Health <= 0) or (targetHumanoid and targetHumanoid.Health <= 0) then
+			clearSafetyPlate()
+			return -- Skip frame updating until player spawns back in
+		end
+		
+		if myHRP and targetHRP then
+			-- Target is actively moving/walking
+			if targetHRP.AssemblyLinearVelocity.Magnitude > 2 then
+				clearSafetyPlate() -- Clean up plate when moving
+				
+				local moveDirection = targetHRP.AssemblyLinearVelocity.Unit
+				local finalPosition = targetHRP.Position + (moveDirection * PREDICTION_STUDS)
+				
+				myHRP.CFrame = CFrame.new(finalPosition) * CFrame.Angles(myHRP.CFrame:ToEulerAnglesXYZ())
+			else
+				-- TARGET STANDING STILL: Lock you safely onto a solid platform right where you are so you don't fall under map
+				createSafetyPlate(myHRP.Position)
+			end
+		end
+	else
+		clearSafetyPlate()
+	end
+end)
